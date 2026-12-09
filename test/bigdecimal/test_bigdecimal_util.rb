@@ -54,7 +54,16 @@ class TestBigDecimalUtil < Test::Unit::TestCase
       [float, -float].each do |f|
         significand = f.to_s.split("e").first.delete("^0-9").sub(/\A0+/, "").sub(/0+\z/, "")
         next if significand.size > BigDecimal.double_fig # Float#to_d keeps double_fig digits only
-        assert_equal(BigDecimal(f.to_s), f.to_d, "#{f.inspect}.to_d")
+        expected = BigDecimal(f.to_s)
+        if RUBY_ENGINE == "truffleruby"
+          # TruffleRuby's Float#to_s is not always the shortest round trip: it prints 5e-324 as
+          # 4.9e-324 and 1e23 as 9.999999999999999e+22, and drops a digit of some floats below 0.1
+          next unless expected.to_f == f
+          assert_equal(f, f.to_d.to_f, "#{f.inspect}.to_d.to_f")
+          assert_operator(f.to_d.n_significant_digits, :<=, expected.n_significant_digits, "#{f.inspect}.to_d")
+        else
+          assert_equal(expected, f.to_d, "#{f.inspect}.to_d")
+        end
       end
     end
   end
