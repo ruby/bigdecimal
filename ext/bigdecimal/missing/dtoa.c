@@ -210,9 +210,13 @@
 #include <locale.h>
 #endif
 
-#if defined(HAVE_STDCKDINT_H) || !defined(__has_include)
-#elif __has_include(<stdckdint.h>)
-# define HAVE_STDCKDINT_H 1
+/* Not "#elif __has_include(...)": GCC before 5 has no __has_include, and
+ * some older versions parse the #elif condition even when an earlier
+ * branch was taken, failing with "missing binary operator before token". */
+#if !defined(HAVE_STDCKDINT_H) && defined(__has_include)
+# if __has_include(<stdckdint.h>)
+#  define HAVE_STDCKDINT_H 1
+# endif
 #endif
 #ifdef HAVE_STDCKDINT_H
 # include <stdckdint.h>
