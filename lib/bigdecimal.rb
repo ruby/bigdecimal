@@ -147,7 +147,13 @@ class BigDecimal
   def power(y, prec = 0)
     prec = Internal.coerce_validate_prec(prec, :power, accept_zero: true)
     x = self
-    y = Internal.coerce_to_bigdecimal(y, prec.nonzero? || n_significant_digits, :power)
+    y_prec = prec.nonzero? || n_significant_digits
+    if Rational === y && prec.nonzero? && x.finite? && x > 0
+      # The absolute error of y*log(x) becomes the relative error of x**y
+      ylogx_exponent = BigDecimal(y, 1).mult(Internal.float_log(x), 1).exponent
+      y_prec += Internal::EXTRA_PREC + [ylogx_exponent, 0].max
+    end
+    y = Internal.coerce_to_bigdecimal(y, y_prec, :power)
 
     return Internal.nan_computation_result if x.nan? || y.nan?
     return BigDecimal(1) if y.zero?

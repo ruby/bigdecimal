@@ -2026,6 +2026,29 @@ class TestBigDecimal < Test::Unit::TestCase
     assert_in_epsilon(z2, x2 ** y, 1e-99)
   end
 
+  def test_power_with_rational_precision
+    [
+      [BigDecimal(2), 1 / 3r],
+      [BigDecimal(2), 10**6 / 3r],
+      [BigDecimal(2), -12345 / 7r],
+      [BigDecimal("0.5"), 10**6 / 3r],
+      [BigDecimal("0.5"), -10**6 / 3r],
+      [BigDecimal("1e1000"), 1 / 3r],
+      [BigDecimal("1e-1000"), 100 / 3r],
+      [BigDecimal("1.0000001"), 10**10 / 7r],
+      [BigDecimal("0.9999999"), 10**10 / 7r],
+    ].each do |x, y|
+      [10, 50, 100].each do |prec|
+        expected = BigMath.exp(BigMath.log(x, prec + 100).mult(BigDecimal(y, prec + 100), prec + 100), prec)
+        assert_in_epsilon(expected, x.power(y, prec), BigDecimal("1e#{1 - prec}"), "#{x}.power(#{y}, #{prec})")
+      end
+    end
+    assert_equal(BigDecimal(8), BigDecimal(2).power(3r, 10))
+    assert_equal(BigDecimal(-8), BigDecimal(-2).power(3r, 10))
+    assert_equal(1, BigDecimal(1).power(1 / 3r, 10))
+    assert_positive_infinite_calculation { BigDecimal(2).power(10**30 / 3r, 10) }
+  end
+
   def test_power_with_huge_value
     n = BigDecimal('7e+10000')
     assert_equal(BigMath.exp(1, 100), (1 + BigDecimal(1).div(n, 120)).power(n, 100))
