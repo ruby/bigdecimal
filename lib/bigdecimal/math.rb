@@ -549,7 +549,9 @@ module BigMath
   #
   def log1p(x, prec)
     prec = BigDecimal::Internal.coerce_validate_prec(prec, :log1p)
-    x = BigDecimal::Internal.coerce_to_bigdecimal(x, prec, :log1p)
+    # A Rational is passed to log as is: log keeps the digits of the difference from one,
+    # which are lost if x is rounded before adding one.
+    x = BigDecimal::Internal.coerce_to_bigdecimal(x, prec, :log1p) unless Rational === x
     raise Math::DomainError, 'Out of domain argument for log1p' if x < -1
 
     return log(x + 1, prec)
@@ -565,6 +567,11 @@ module BigMath
   #
   def expm1(x, prec)
     prec = BigDecimal::Internal.coerce_validate_prec(prec, :expm1)
+    if Rational === x
+      # The relative error of expm1(x) is about max(x, 1) times the relative error of x.
+      # exp overflows when the exponent of x is 21 or more.
+      x = BigDecimal(x, prec + BigDecimal::Internal::EXTRA_PREC + BigDecimal(x, 1).exponent.clamp(0, 21))
+    end
     x = BigDecimal::Internal.coerce_to_bigdecimal(x, prec, :expm1)
     return BigDecimal(-1) if x.infinite? == -1
 
