@@ -1860,21 +1860,16 @@ BigDecimal_div2(VALUE self, VALUE b, VALUE n)
     VpDivd(cv.real, res.real, av.real, bv.real);
 
     if (!VpIsZero(res.real)) {
-        // Remainder value affects rounding result.
-        // ROUND_UP cv = 0.1e0 with idx=10 will be:
-        // 0.1e0 if remainder == 0
-        // 0.1000000001e0 if remainder != 0
-        // frac[idx] must be the first word after the ix-th digit, so count
-        // the leading zeros of frac[0] too (9.0909... is 000000009_090909090_...).
-        size_t leading_zeros = BASE_FIG;
-        DECDIG v = cv.real->frac[0];
-        while (v) {
-            v /= 10;
-            leading_zeros--;
-        }
-        size_t idx = roomof(ix + leading_zeros, BASE_FIG);
-        while (cv.real->Prec <= idx) cv.real->frac[cv.real->Prec++] = 0;
-        if (cv.real->frac[idx] == 0 || cv.real->frac[idx] == HALF_BASE) cv.real->frac[idx]++;
+        // VpLeftRound cannot see the remainder, so a truncated quotient such as
+        // 0.1e0 or 0.15e0 would be rounded as an exact value or an exact half.
+        // A nonzero word after the ix-th digit tells it otherwise.
+        // frac[0] can have leading zeros: 9.0909... is 000000009_090909090_...
+        int nlz = BASE_FIG;
+        for (DECDIG x = cv.real->frac[0]; x > 0; x /= 10) --nlz;
+        size_t sticky_idx = roomof(ix + nlz, BASE_FIG);
+        while (cv.real->Prec <= sticky_idx) cv.real->frac[cv.real->Prec++] = 0;
+        DECDIG *sticky = &cv.real->frac[sticky_idx];
+        if (*sticky == 0 || *sticky == HALF_BASE) ++*sticky;
     }
     VpLeftRound(cv.real, VpGetRoundMode(), ix);
 
