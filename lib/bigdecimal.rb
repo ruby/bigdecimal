@@ -323,7 +323,7 @@ module BigMath
       difference = BigDecimal(x - 1, input_prec)
       x = difference.add(1, input_prec + [1 - difference.exponent, 0].max)
     else
-      x = BigDecimal::Internal.coerce_to_bigdecimal(x, prec, :log)
+      x = BigDecimal::Internal.coerce_to_bigdecimal(x, prec + BigDecimal::Internal::EXTRA_PREC, :log)
     end
     return BigDecimal::Internal.nan_computation_result if x.nan?
     raise Math::DomainError, 'Negative argument for log' if x < 0
@@ -378,7 +378,8 @@ module BigMath
     if Rational === x
       # The relative error of x is amplified into an absolute error of the result,
       # so x needs as many more digits as its integer part has.
-      x = BigDecimal(x, prec + [BigDecimal(x, 1).exponent, 0].max)
+      # More than 21 digits are never needed because exp overflows or underflows there.
+      x = BigDecimal(x, prec + BigDecimal::Internal::EXTRA_PREC + BigDecimal(x, 1).exponent.clamp(0, 21))
     end
     x = BigDecimal::Internal.coerce_to_bigdecimal(x, prec, :exp)
     return BigDecimal::Internal.nan_computation_result if x.nan?

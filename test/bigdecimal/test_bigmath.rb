@@ -421,6 +421,18 @@ class TestBigMath < Test::Unit::TestCase
     assert_converge_in_precision {|n| exp(1 / (3 * 10**30r), n) }
     assert_equal(1, exp(0r, N))
     assert_positive_infinite_calculation { exp(10**30 / 3r, N) }
+    assert_positive_infinite_calculation { exp(10**100000 / 3r, N) }
+    # Off by one in the last digit if the Rational is converted without guard digits
+    [[48 / 7r, 40], [119 / 13r, 40], [12001 / 37r, 10]].each do |x, prec|
+      assert_equal(exp(BigDecimal(x, prec + 80), prec + 40).mult(1, prec), exp(x, prec), "exp(#{x}, #{prec})")
+    end
+  end
+
+  def test_log_rational
+    # Off by one in the last digit if the Rational is converted without guard digits
+    [[33 / 13r, 40], [18 / 7r, 40], [17 / 7r, 40]].each do |x, prec|
+      assert_equal(log(BigDecimal(x, prec + 80), prec + 40).mult(1, prec), log(x, prec), "log(#{x}, #{prec})")
+    end
   end
 
   def test_log
