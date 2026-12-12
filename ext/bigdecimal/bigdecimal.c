@@ -3364,7 +3364,19 @@ BigDecimal_nttmult(VALUE self, VALUE v) {
  *
  * - If +value+ is a \Float,
  *   the precision is Float::DIG + 1.
- * - If +value+ is a \Rational, the precision is larger than Float::DIG + 1.
+ * - If +value+ is a \Rational, it is converted to a \BigDecimal before the calculation.
+ *   - Without a number of digits
+ *     (<tt>+</tt>, <tt>-</tt>, <tt>*</tt>, <tt>/</tt>, <tt>%</tt>, <tt>**</tt>, +divmod+ and comparisons),
+ *     the precision of the conversion is larger than Float::DIG + 1 and depends on +self+.
+ *     The result may be inaccurate if +value+ needs more digits than that.
+ *   - With a number of digits (+add+, +sub+, +mult+, +div+ and +power+),
+ *     the result is accurate to that number of digits,
+ *     but it is not guaranteed to be the correctly rounded value of the exact result.
+ *     To get the correctly rounded value, calculate in \Rational and convert the result:
+ *     <tt>BigDecimal(x.to_r + value, ndigits)</tt> instead of <tt>x.add(value, ndigits)</tt>.
+ *   - BigMath methods convert a \Rational to a \BigDecimal
+ *     with at least the requested number of digits before the calculation.
+ *     The result is as accurate as it would be for that \BigDecimal.
  * - If +value+ is a \BigDecimal, the precision is +value+'s precision in the
  *   internal representation, which is platform-dependent.
  * - If +value+ is other object, the precision is determined by the result of +BigDecimal(value)+.
