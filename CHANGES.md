@@ -1,5 +1,51 @@
 # CHANGES
 
+## 4.1.4
+
+* Faster BigDecimal(string) with fewer object allocations [GH-565] [GH-571]
+
+  **@czj** **@tompng**
+
+* Reuse the frozen zero when converting Integer 0 to BigDecimal [GH-562]
+
+  **@thomasklemm**
+
+* Keep the requested precision in `add`, `sub` and `power` with a Rational [GH-586] [GH-587]
+
+  **@tompng**
+
+* Improve the precision of BigMath.exp, BigMath.log, BigMath.log1p and BigMath.expm1 with a Rational [GH-559] [GH-572] [GH-589] [GH-590]
+
+  **@Boulea7** **@NopeCharon** **@tompng**
+
+* Document the precision of calculations with a Rational [GH-588]
+
+  **@tompng**
+
+* Fix div rounding when the first quotient word has leading zeros [GH-575] [GH-583]
+
+  **@bardrop** **@tompng**
+
+* Fix `:floor` and `:ceiling` rounding in power for a negative base [GH-576]
+
+  **@bardrop**
+
+* Fix `round(n, :up)` returning 0 for some nonzero values [GH-574]
+
+  **@wtn**
+
+* Keep the sign in BigDecimal#to_digits for values in (-1, 0) [GH-573]
+
+  **@wtn**
+
+* Update dtoa.c to the latest version from ruby/ruby [GH-585]
+
+  **@tompng**
+
+* Fix build failure with compilers that lack `__has_include` [GH-584]
+
+  **@tompng**
+
 ## 4.1.3
 
 * Faster gamma and lgamma calculation using Lagrange interpolation [GH-524]
