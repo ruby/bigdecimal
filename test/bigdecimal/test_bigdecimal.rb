@@ -1214,6 +1214,18 @@ class TestBigDecimal < Test::Unit::TestCase
     # The first word of the quotient has leading zeros (9.0909... is stored as 000000009_090909090_...)
     assert_equal(BigDecimal("0.909090909090909090909090910e1"), BigDecimal(6).div(BigDecimal("0.66"), 27))
     assert_equal(BigDecimal("-0.123750001e-78"), BigDecimal("-495e-18").div(BigDecimal("3#{'9' * 40}e23"), 9))
+    assert_equal(BigDecimal("0.909090909090909090909090910e1"), BigDecimal(6).quo(BigDecimal("0.66"), 27))
+    # 123456789.000...0001... with the first word holding 1 to 9 digits
+    9.times do |exponent|
+      assert_equal(BigDecimal("0.123456790e#{exponent + 1}"), BigDecimal("1.23456789e#{exponent}").div(BigDecimal("0.#{'9' * 40}"), 9))
+    end
+
+    BigDecimal.mode(BigDecimal::ROUND_MODE, BigDecimal::ROUND_FLOOR)
+    assert_equal(BigDecimal("0.909090909090909090909090909e1"), BigDecimal(6).div(BigDecimal("0.66"), 27))
+    assert_equal(BigDecimal("-0.909090909090909090909090910e1"), BigDecimal(-6).div(BigDecimal("0.66"), 27))
+    BigDecimal.mode(BigDecimal::ROUND_MODE, BigDecimal::ROUND_CEILING)
+    assert_equal(BigDecimal("0.909090909090909090909090910e1"), BigDecimal(6).div(BigDecimal("0.66"), 27))
+    assert_equal(BigDecimal("-0.909090909090909090909090909e1"), BigDecimal(-6).div(BigDecimal("0.66"), 27))
 
     # 1.000000005 / 0.999...9 = 1.000000005000...0001000000005...
     BigDecimal.mode(BigDecimal::ROUND_MODE, BigDecimal::ROUND_HALF_DOWN)
