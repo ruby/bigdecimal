@@ -1088,6 +1088,51 @@ class TestBigDecimal < Test::Unit::TestCase
     assert_kind_of(BigDecimal, BigDecimal("3") - 1.quo(3))
   end
 
+  def test_addsub_with_rational_cancellation
+    third = BigDecimal("0." + "3" * 40 + "e-60")
+    assert_equal(-third, BigDecimal(1 / 3r, 60).sub(1 / 3r, 40))
+    assert_equal(third, BigDecimal(-1 / 3r, 60).add(1 / 3r, 40))
+    assert_equal(-third, BigDecimal(1 / 3r, 60).add(-1 / 3r, 40))
+    assert_equal(BigDecimal("-0." + "3" * 40 + "e-20"), BigDecimal(1).sub(1 + 1.quo(3 * 10**20), 40))
+    assert_equal(BigDecimal("0." + "3" * 20), BigDecimal("1e50").sub(10**50 - 1 / 3r, 20))
+
+    x = BigDecimal("0.3333")
+    assert_equal(BigDecimal("-1e-60"), x.sub(x.to_r + 1r / 10**60, 10))
+    assert_equal(BigDecimal("1e-60"), x.add(-x.to_r + 1r / 10**60, 10))
+    # Differs from x by 1/(denominator * 10**4), the smallest nonzero difference for this denominator
+    closest = (3333 * 10**56 + 1).quo(10**60 + 3)
+    assert_in_epsilon(BigDecimal("1e-64"), closest - x.to_r, 1e-50)
+    assert_in_epsilon(BigDecimal(closest - x.to_r, 20), x.sub(closest, 10).abs, 1e-9)
+
+    assert_equal(0, x.sub(x.to_r, 10))
+    assert_equal(0, BigDecimal("123e100").add(-123 * 10**100r, 10))
+  end
+
+  def test_addsub_with_rational_precision
+    rng = Random.new(42)
+    200.times do
+      digits = rng.rand(1..40)
+      x = BigDecimal(rng.rand(1...10**digits)) * BigDecimal("1e#{rng.rand(-30..30)}")
+      delta = Rational(rng.rand(-10**20..10**20), rng.rand(1..10**rng.rand(1..60)))
+      r = rng.rand(2) == 0 ? delta : -x.to_r + delta
+      prec = rng.rand(1..50)
+      exact = x.to_r + r
+      [[x.add(r, prec), exact], [x.sub(-r, prec), exact]].each do |actual, expected|
+        if expected.zero?
+          assert_equal(0, actual)
+        else
+          assert_operator((actual.to_r - expected).abs, :<=, expected.abs / 10**(prec - 1), "#{x}.add(#{r}, #{prec})")
+        end
+      end
+    end
+  end
+
+  def test_addsub_with_rational_huge_exponent_difference
+    assert_equal(BigDecimal("1e1000000000"), BigDecimal("1e1000000000").add(1 / 3r, 10))
+    assert_equal(BigDecimal("0.3333333333"), BigDecimal("1e-1000000000").add(1 / 3r, 10))
+    assert_equal(BigDecimal("-0.3333333333"), BigDecimal("1e-1000000000").sub(1 / 3r, 10))
+  end
+
   def test_mult
     x = BigDecimal((2**100).to_s)
     assert_equal(BigDecimal((2**100 * 3).to_s), (x * 3).to_i)
