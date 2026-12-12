@@ -1247,6 +1247,37 @@ BigDecimal_add(VALUE self, VALUE r)
     return BigDecimal_addsub_with_coerce(self, r, 0, +1);
 }
 
+static size_t
+GetRationalCoercePrecForAddSub(Real *a, VALUE r, size_t prec)
+{
+    static const double log10_2 = 0.30102999566398120;
+    size_t coerce_prec = GetCoercePrec(a, prec);
+    VALUE num = rb_rational_num(r);
+    VALUE den = rb_rational_den(r);
+    ssize_t num_bits, den_bits, r_exponent_min, r_exponent_max, a_exponent, a_scale, den_digits, cancel_prec;
+
+    if (prec == 0 || !VpIsDef(a) || VpIsZero(a)) return coerce_prec;
+
+    num_bits = NUM2SSIZET(rb_funcall(rb_funcall(num, rb_intern("abs"), 0), rb_intern("bit_length"), 0));
+    if (num_bits == 0) return coerce_prec;
+    den_bits = NUM2SSIZET(rb_funcall(den, rb_intern("bit_length"), 0));
+
+    // 2**(num_bits - den_bits - 1) < |r| < 2**(num_bits - den_bits + 1)
+    r_exponent_min = (ssize_t)floor((double)(num_bits - den_bits - 1) * log10_2) + 1;
+    r_exponent_max = (ssize_t)floor((double)(num_bits - den_bits + 1) * log10_2) + 1;
+    a_exponent = VpExponent10(a);
+    if (r_exponent_max < a_exponent - 1 || r_exponent_min > a_exponent + 1) return coerce_prec;
+
+    // a is a multiple of 10**-a_scale, so a nonzero a±r is a nonzero multiple of 1/(den * 10**a_scale).
+    // Cancellation can't make the result smaller than that.
+    a_scale = ((ssize_t)a->Prec - a->exponent) * (ssize_t)BASE_FIG;
+    if (a_scale < 0) a_scale = 0;
+    den_digits = (ssize_t)ceil((double)den_bits * log10_2);
+    cancel_prec = r_exponent_max + a_scale + den_digits + (ssize_t)prec + (ssize_t)BASE_FIG;
+
+    return cancel_prec > (ssize_t)coerce_prec ? (size_t)cancel_prec : coerce_prec;
+}
+
 static VALUE
 BigDecimal_addsub_with_coerce(VALUE self, VALUE r, size_t prec, int operation)
 {
@@ -1254,7 +1285,12 @@ BigDecimal_addsub_with_coerce(VALUE self, VALUE r, size_t prec, int operation)
     size_t mx;
 
     a = GetBDValueMust(self);
-    b = GetBDValueWithPrecMust(r, GetCoercePrec(a.real, prec));
+    if (RB_TYPE_P(r, T_RATIONAL)) {
+        b = GetBDValueWithPrecMust(r, GetRationalCoercePrecForAddSub(a.real, r, prec));
+    }
+    else {
+        b = GetBDValueWithPrecMust(r, GetCoercePrec(a.real, prec));
+    }
 
     if (VpIsNaN(a.real)) return CheckGetValue(a);
     if (VpIsNaN(b.real)) return CheckGetValue(b);
