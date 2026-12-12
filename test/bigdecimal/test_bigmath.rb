@@ -502,6 +502,30 @@ class TestBigMath < Test::Unit::TestCase
     assert_equal(exp(BigDecimal("1e+12"), N), expm1(BigDecimal("1e+12"), N))
   end
 
+  def test_log1p_rational
+    [1 / 3r, -1 / 3r, 1 / (3 * 10**30r), -1 / (3 * 10**30r), 10**20 / 3r, -1 + 1 / (3 * 10**30r), 5 / 7r, -5 / 7r].each do |x|
+      [10, 50, 100].each do |prec|
+        expected = log(BigDecimal(x + 1, prec + 50), prec + 20)
+        assert_in_epsilon(expected, log1p(x, prec), BigDecimal("1e#{1 - prec}"), "log1p(#{x}, #{prec})")
+      end
+    end
+    assert_equal(0, log1p(0r, N))
+    assert_raise(Math::DomainError) { log1p(-1 - 1 / (3 * 10**30r), N) }
+    assert_negative_infinite_calculation { log1p(-1r, N) }
+  end
+
+  def test_expm1_rational
+    [1 / 3r, -1 / 3r, 1 / (3 * 10**30r), -1 / (3 * 10**30r), 1000 / 3r, -100 / 3r, 12345 / 7r].each do |x|
+      [10, 50, 100].each do |prec|
+        expected = exp(BigDecimal(x, prec + 100), prec + 100).sub(1, prec + 20)
+        assert_in_epsilon(expected, expm1(x, prec), BigDecimal("1e#{1 - prec}"), "expm1(#{x}, #{prec})")
+      end
+    end
+    assert_equal(0, expm1(0r, N))
+    assert_equal(-1, expm1(-10**30 / 3r, N))
+    assert_positive_infinite_calculation { expm1(10**30 / 3r, N) }
+  end
+
   def test_erf
     [-0.5, 0.1, 0.3, 2.1, 3.3].each do |x|
       assert_in_epsilon(Math.erf(x), BigMath.erf(BigDecimal(x.to_s), N))
