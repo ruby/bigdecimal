@@ -1774,6 +1774,30 @@ class TestBigDecimal < Test::Unit::TestCase
     assert_equal(13400.0, BigDecimal("13345.234").ceil(-2))
   end
 
+  def test_round_without_dropping_digits_returns_self
+    [BigDecimal("129.9"), BigDecimal("-0.01"), BigDecimal("1e20"), BigDecimal("0"), BigDecimal("-0")].each do |x|
+      assert_same(x, x.round(2))
+      assert_same(x, x.round(2, :up))
+      assert_same(x, x.round(2, half: :even))
+      assert_same(x, x.floor(2))
+      assert_same(x, x.ceil(2))
+      assert_same(x, x.truncate(2))
+    end
+    x = BigDecimal("12")
+    assert_same(x, x.round(0, :up))
+    assert_same(x, x.round(half: :up))
+    assert_same(x, x.floor(0))
+    assert_kind_of(Integer, x.round(0))
+    assert_kind_of(Integer, x.floor)
+  end
+
+  def test_round_near_exponent_min
+    omit if EXPONENT_MIN > -9e+18
+    tiny = BigDecimal("0.123456789e-9223372036854775800")
+    assert_equal(0, tiny.round(2))
+    assert_equal(BigDecimal("0.01"), tiny.ceil(2))
+  end
+
   def test_to_s
     assert_equal('0.0', BigDecimal('0').to_s)
     assert_equal('-123 45678 90123.45678 90123 45678 9', BigDecimal('-1234567890123.45678901234567890').to_s('5F'))
