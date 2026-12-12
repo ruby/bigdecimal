@@ -2916,6 +2916,11 @@ rb_convert_to_BigDecimal(VALUE val, size_t digs, int raise_exception)
 
         Real *vp = VpPtr(val);
 
+        ssize_t precision;
+        VpCountPrecisionAndScale(vp, &precision, NULL);
+        if ((size_t)precision <= digs)
+            return check_exception(val);
+
         VALUE copy = BigDecimal_allocate(vp->MaxPrec);
         Real *vp_copy = VpPtr(copy);
 
