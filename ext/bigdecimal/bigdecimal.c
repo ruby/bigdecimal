@@ -4624,7 +4624,6 @@ VpAddAbs(Real *a, Real *b, Real *c)
     b_pos = bp;
     c_pos = cp;
 
-    if (word_shift == (size_t)-1L) return 0; /* Overflow */
     if (b_pos == (size_t)-1L) goto Assign_a;
 
     mrv = av + bv; /* Most right val. Used for round. */
@@ -4706,7 +4705,6 @@ VpSubAbs(Real *a, Real *b, Real *c)
     a_pos = ap;
     b_pos = bp;
     c_pos = cp;
-    if (word_shift == (size_t)-1L) return 0; /* Overflow */
     if (b_pos == (size_t)-1L) goto Assign_a;
 
     if (av >= bv) {
@@ -4884,8 +4882,9 @@ VpSetPTR(Real *a, Real *b, Real *c, size_t *a_pos, size_t *b_pos, size_t *c_pos,
 	*c_pos = right_word + 1;
     }
     c->Prec = *c_pos;
-    c->exponent = a->exponent;
-    if (!AddExponent(c, 1)) return (size_t)-1L;
+    /* c->frac[0] is for a carry. If there is no carry, VpNmlz removes it,
+     * so the exponent range is checked there. */
+    c->exponent = a->exponent + 1;
     return word_shift;
 }
 
@@ -4933,9 +4932,9 @@ VpMult(Real *c, Real *a, Real *b)
 
     /* set LHSV c info */
 
-    c->exponent = a->exponent;    /* set exponent */
+    /* c->frac[0] can be zero. The exponent range is checked in VpNmlz after it is removed. */
+    c->exponent = a->exponent + b->exponent;    /* set exponent */
     VpSetSign(c, VpGetSign(a) * VpGetSign(b));    /* set sign  */
-    if (!AddExponent(c, b->exponent)) return 0;
 
     if (b->Prec >= NTT_MULTIPLICATION_THRESHOLD) {
         ntt_multiply(a->Prec, b->Prec, a->frac, b->frac, c->frac);
@@ -5131,10 +5130,9 @@ sub_mult:
     /* End of operation, now final arrangement */
 out_side:
     c->Prec = word_c;
-    c->exponent = a->exponent;
+    /* c->frac[0] can be zero. The exponent range is checked in VpNmlz after it is removed. */
+    c->exponent = a->exponent - b->exponent + 1;
     VpSetSign(c, VpGetSign(a) * VpGetSign(b));
-    if (!AddExponent(c, 1)) return 0;
-    if (!AddExponent(c, -(b->exponent))) return 0;
 
     VpNmlz(c);            /* normalize c */
     r->Prec = word_r;
@@ -5172,6 +5170,9 @@ VpNmlz(Real *a)
                 a->Prec -= i;
                 if (!AddExponent(a, -(SIGNED_VALUE)i)) return 0;
                 memmove(&a->frac[0], &a->frac[i], a->Prec*sizeof(DECDIG));
+	    }
+	    else if (!AddExponent(a, 0)) {
+		return 0; /* Check the range of an exponent set before normalization */
 	    }
 	    return 1;
 	}
@@ -6061,7 +6062,8 @@ VpMidRound(Real *y, unsigned short f, ssize_t nf)
 	    SIGNED_VALUE e = y->exponent;
 	    VpSetOne(y);
 	    VpSetSign(y, s);
-	    y->exponent = e + 1;
+	    y->exponent = e;
+	    if (!AddExponent(y, 1)) return 0;
 	}
     }
     else {

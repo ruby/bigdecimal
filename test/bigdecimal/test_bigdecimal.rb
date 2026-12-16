@@ -537,6 +537,36 @@ class TestBigDecimal < Test::Unit::TestCase
     assert_equal(huge, huge.sub(BigDecimal(0), 10))
   end
 
+  def test_arithmetic_result_fits_in_max_exponent
+    huge = BigDecimal("0.1e#{EXPONENT_MAX}")
+    half = BigDecimal("0.5e#{EXPONENT_MAX - 1}")
+    assert_equal(BigDecimal("0.2e#{EXPONENT_MAX}"), huge + huge)
+    assert_equal(half, huge - half)
+    assert_equal(-half, half - huge)
+    assert_equal(huge, huge.add(1, 10))
+    assert_equal(huge, huge.sub(1, 10))
+    assert_equal(BigDecimal("0.2e#{EXPONENT_MAX}"), huge * 2)
+    assert_equal(BigDecimal("0.3e#{EXPONENT_MAX}"), huge.mult(3, 10))
+    assert_equal(half, huge.div(2, 10))
+    assert_equal(BigDecimal("0.25e#{EXPONENT_MAX - 1}"), huge.div(4, 10))
+    assert_equal(huge, half.div(BigDecimal("0.5"), 10))
+
+    BigDecimal.mode(BigDecimal::EXCEPTION_OVERFLOW, false)
+    nine = BigDecimal("0.9e#{EXPONENT_MAX}")
+    assert_positive_infinite(huge + nine)
+    assert_negative_infinite(-huge - nine)
+    assert_positive_infinite(huge * 10)
+    assert_negative_infinite(huge.mult(-10, 10))
+    assert_positive_infinite(huge.div(BigDecimal("0.1"), 10))
+    assert_negative_infinite(huge.div(BigDecimal("-0.1"), 10))
+
+    # Rounding up carries into a new word
+    max = BigDecimal("0.99999e#{EXPONENT_MAX}")
+    assert_positive_infinite(max.add(BigDecimal("0.9e#{EXPONENT_MAX - 5}"), 5))
+    assert_negative_infinite((-max).sub(BigDecimal("0.9e#{EXPONENT_MAX - 5}"), 5))
+    assert_positive_infinite(BigDecimal("0.9999999999e#{EXPONENT_MAX}").mult(1, 5))
+  end
+
   def test_add_sub_huge_exponent_difference
     huge = BigDecimal('1e+1000000000000')
     zero = BigDecimal(0)
