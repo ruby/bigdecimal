@@ -237,7 +237,8 @@ BigDecimal_allocate(size_t const internal_digits)
 static VALUE
 BigDecimal_allocate_decimal_digits(size_t const decimal_digits)
 {
-    return BigDecimal_allocate(roomof(decimal_digits, BASE_FIG));
+    /* not roomof(): decimal_digits + BASE_FIG - 1 can wrap */
+    return BigDecimal_allocate(decimal_digits / BASE_FIG + (decimal_digits % BASE_FIG != 0));
 }
 
 static Real *
@@ -1321,6 +1322,7 @@ BigDecimal_addsub_with_coerce(VALUE self, VALUE r, size_t prec, int operation)
         }
 
         mx = GetAddSubPrec(a.real, b.real);
+        if (mx >= SIZE_MAX / BASE_FIG) rb_memerror();
         c = NewZeroWrap(1, (mx + 1) * BASE_FIG);
         size_t pl = VpGetPrecLimit();
         if (prec) VpSetPrecLimit(prec);
@@ -1740,7 +1742,8 @@ BigDecimal_DoDivmod(VALUE self, VALUE r, NULLABLE_BDVALUE *div, NULLABLE_BDVALUE
 
     a_exponent = VpExponent10(a.real);
     b_exponent = VpExponent10(b.real);
-    mx = a_exponent > b_exponent ? a_exponent - b_exponent + 1 : 1;
+    mx = a_exponent > b_exponent ? (size_t)a_exponent - (size_t)b_exponent + 1 : 1;
+    if (mx > SIZE_MAX - 3 * BASE_FIG) rb_memerror();
     dv = NewZeroWrap(1, VPDIVD_QUO_DIGITS(mx));
 
     /* res is reused for VpDivd remainder and VpMult result */

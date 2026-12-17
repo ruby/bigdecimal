@@ -1036,6 +1036,20 @@ class TestBigDecimal < Test::Unit::TestCase
     assert_equal(true, BigDecimal("NaN").send(:-@).nan?)
   end
 
+  def test_result_too_large_to_allocate
+    omit if EXPONENT_MAX < 9e+18
+
+    huge = BigDecimal("1e9223372036854775790")
+    tiny = BigDecimal("1e-9223372036854775808")
+    assert_raise(NoMemoryError) { huge + tiny }
+    assert_raise(NoMemoryError) { huge - tiny }
+
+    huge = BigDecimal("0.1e9223372036854775790")
+    tiny = BigDecimal("0.1e-9223372036854775808")
+    assert_raise(NoMemoryError) { huge.divmod(tiny) }
+    assert_raise(NoMemoryError) { huge % tiny }
+  end
+
   def test_add
     x = BigDecimal("1")
     assert_equal(BigDecimal("2"), x + x)
