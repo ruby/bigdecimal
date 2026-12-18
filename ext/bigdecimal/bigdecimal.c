@@ -485,6 +485,18 @@ BigDecimal_count_precision_and_scale(VALUE self, ssize_t *out_precision, ssize_t
     RB_GC_GUARD(v.bigdecimal);
 }
 
+/* Whether p is finite with at most n fractional digits, so rounding it to n digits changes nothing. */
+static bool
+VpHasNoDigitBelow(Real *p, ssize_t n)
+{
+    ssize_t scale;
+    if (!VpIsDef(p)) return false;
+    /* The scale is at least -exponent * BASE_FIG, and computing it overflows near VP_EXPONENT_MIN. */
+    if (p->exponent < 0 && -p->exponent > n / BASE_FIG) return false;
+    VpCountPrecisionAndScale(p, NULL, &scale);
+    return scale <= n;
+}
+
 /*
  *  call-seq:
  *    precision -> integer
@@ -2142,6 +2154,9 @@ BigDecimal_round(int argc, VALUE *argv, VALUE self)
     }
 
     a = GetBDValueMust(self);
+    if (!round_to_int && VpHasNoDigitBelow(a.real, iLoc)) {
+        return self;
+    }
     mx = (a.real->Prec + 1) * BASE_FIG;
     c = NewZeroWrap(1, mx);
 
@@ -2171,6 +2186,9 @@ BigDecimal_truncate_floor_ceil(int argc, VALUE *argv, VALUE self, unsigned short
     }
 
     a = GetBDValueMust(self);
+    if (argc != 0 && VpHasNoDigitBelow(a.real, iLoc)) {
+        return self;
+    }
     mx = (a.real->Prec + 1) * BASE_FIG;
     c = NewZeroWrap(1, mx);
     VpActiveRound(c.real, a.real, rounding_mode, iLoc);
