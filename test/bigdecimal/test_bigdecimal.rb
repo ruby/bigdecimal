@@ -105,6 +105,15 @@ class TestBigDecimal < Test::Unit::TestCase
     assert_not_same(bd, BigDecimal(bd, 1, exception: false))
   end
 
+  def test_BigDecimal_with_bigdecimal_within_digits_returns_self
+    bd = BigDecimal("129.90")
+    assert_same(bd, BigDecimal(bd, 4))
+    assert_same(bd, BigDecimal(bd, 18))
+    assert_same(bd, BigDecimal(bd, 18, exception: false))
+    zero = BigDecimal("-0")
+    assert_same(zero, BigDecimal(zero, 0))
+  end
+
   def test_BigDecimal_issue_192
     # https://github.com/ruby/bigdecimal/issues/192
     # https://github.com/rails/rails/pull/42125
