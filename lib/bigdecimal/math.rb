@@ -473,9 +473,12 @@ module BigMath
   #
   def atanh(x, prec)
     prec = BigDecimal::Internal.coerce_validate_prec(prec, :atanh)
-    x = BigDecimal::Internal.coerce_to_bigdecimal(x, prec, :atanh)
+    # Keep 1 + x and 1 - x exact near the endpoints.
+    unless Rational === x && x.abs > 1/2r
+      x = BigDecimal::Internal.coerce_to_bigdecimal(x, prec, :atanh)
+      return BigDecimal::Internal.nan_computation_result if x.nan?
+    end
     raise Math::DomainError, "Out of domain argument for atanh" if x < -1 || x > 1
-    return BigDecimal::Internal.nan_computation_result if x.nan?
     return BigDecimal::Internal.infinity_computation_result if x == 1
     return -BigDecimal::Internal.infinity_computation_result if x == -1
 
