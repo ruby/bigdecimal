@@ -72,12 +72,14 @@ module BigMath
   # and satisfies sin(x) = sign * sin(reduced_x)
   # If add_half_pi is true, adds pi/2 to x before reduction.
   # Precision of pi is adjusted to ensure reduced_x has the required precision.
-  private_class_method def _sin_periodic_reduction(x, prec, add_half_pi: false) # :nodoc:
+  private_class_method def _sin_periodic_reduction(x, prec, add_half_pi: false, rational: nil) # :nodoc:
     return [1, x] if -Math::PI/2 <= x && x <= Math::PI/2 && !add_half_pi
 
     mod_prec = prec + BigDecimal::Internal::EXTRA_PREC
     pi_extra_prec = [x.exponent, 0].max + BigDecimal::Internal::EXTRA_PREC
     while true
+      # Near multiples of pi, refine the Rational argument along with pi.
+      x = BigDecimal(rational, mod_prec + pi_extra_prec) if rational
       pi = PI(mod_prec + pi_extra_prec)
       half_pi = pi / 2
       div, mod = (add_half_pi ? x + pi : x + half_pi).divmod(pi)
@@ -183,10 +185,11 @@ module BigMath
   #
   def sin(x, prec)
     prec = BigDecimal::Internal.coerce_validate_prec(prec, :sin)
+    rational = x if Rational === x
     x = BigDecimal::Internal.coerce_to_bigdecimal(x, prec, :sin)
     return BigDecimal::Internal.nan_computation_result if x.infinite? || x.nan?
     n = prec + BigDecimal::Internal::EXTRA_PREC
-    sign, x = _sin_periodic_reduction(x, n)
+    sign, x = _sin_periodic_reduction(x, n, rational: rational)
     _sin_around_zero(x, n).mult(sign, prec)
   end
 
