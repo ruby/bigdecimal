@@ -206,10 +206,11 @@ module BigMath
   #
   def cos(x, prec)
     prec = BigDecimal::Internal.coerce_validate_prec(prec, :cos)
+    rational = x if Rational === x
     x = BigDecimal::Internal.coerce_to_bigdecimal(x, prec, :cos)
     return BigDecimal::Internal.nan_computation_result if x.infinite? || x.nan?
     n = prec + BigDecimal::Internal::EXTRA_PREC
-    sign, x = _sin_periodic_reduction(x, n, add_half_pi: true)
+    sign, x = _sin_periodic_reduction(x, n, add_half_pi: true, rational: rational)
     _sin_around_zero(x, n).mult(sign, prec)
   end
 
