@@ -2739,7 +2739,12 @@ rb_float_convert_to_BigDecimal(VALUE val, size_t digs, int raise_exception)
     char buf[BIGDECIMAL_DOUBLE_FIGURES + BASE_FIG + 2 + 1];  /* sizeof(buf) == 28 in the typical case */
     int decpt, negative_p;
     char *e;
-    const int mode = digs == 0 ? 0 : 2;
+    /*
+     * Mode 6 is mode 2 without the floating-point shortcut. When that shortcut
+     * can't tell which side of a half the value is on, it rounds as if it were
+     * an exact half, so BigDecimal(8.345, 3) would be 0.834e1.
+     */
+    const int mode = digs == 0 ? 0 : 6;
     char *p = BigDecimal_dtoa(d, mode, (int)digs, &decpt, &negative_p, &e);
     int len10 = (int)(e - p);
     if (len10 > BIGDECIMAL_DOUBLE_FIGURES) {

@@ -242,6 +242,25 @@ class TestBigDecimal < Test::Unit::TestCase
     end
   end
 
+  def test_BigDecimal_with_float_rounds_exact_value
+    # 0.72244819240711469..., 0.53986370570454799...e39
+    assert_equal(BigDecimal("0.72244819240711"), BigDecimal(0.7224481924071147, 14))
+    assert_equal(BigDecimal("-0.53986370570455e39"), BigDecimal(-5.398637057045548e+38, 14))
+    # 1.01499999999999990..., 8.34500000000000063...
+    assert_equal(BigDecimal("1.01"), BigDecimal(1.015, 3))
+    assert_equal(BigDecimal("8.35"), BigDecimal(8.345, 3))
+
+    rng = Random.new(42)
+    BigDecimal.save_rounding_mode do
+      BigDecimal.mode(BigDecimal::ROUND_MODE, :half_even)
+      1000.times do
+        x = rng.rand * 10.0**rng.rand(-20..20)
+        digits = rng.rand(1..Float::DIG + 1)
+        assert_equal(BigDecimal(x.to_r, digits), BigDecimal(x, digits), "BigDecimal(#{x}, #{digits})")
+      end
+    end
+  end
+
   def test_BigDecimal_with_complex
     assert_equal(BigDecimal("1"), BigDecimal(Complex(1, 0)))
     assert_equal(BigDecimal("0.333333333333333333333"), BigDecimal(Complex(1.quo(3), 0), 21))
