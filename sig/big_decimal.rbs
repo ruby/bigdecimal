@@ -767,6 +767,24 @@ class BigDecimal < Numeric
 
   # <!--
   #   rdoc-file=ext/bigdecimal/bigdecimal.c
+  #   - n_significant_digits -> integer
+  # -->
+  # Returns the number of decimal significant digits in `self`.
+  #
+  #     BigDecimal("0").n_significant_digits         # => 0
+  #     BigDecimal("1").n_significant_digits         # => 1
+  #     BigDecimal("1.1").n_significant_digits       # => 2
+  #     BigDecimal("3.1415").n_significant_digits    # => 5
+  #     BigDecimal("-1e20").n_significant_digits     # => 1
+  #     BigDecimal("1e-20").n_significant_digits     # => 1
+  #     BigDecimal("Infinity").n_significant_digits  # => 0
+  #     BigDecimal("-Infinity").n_significant_digits # => 0
+  #     BigDecimal("NaN").n_significant_digits       # => 0
+  #
+  def n_significant_digits: () -> Integer
+
+  # <!--
+  #   rdoc-file=ext/bigdecimal/bigdecimal.c
   #   - nan?()
   # -->
   # Returns True if the value is Not a Number.
@@ -791,6 +809,35 @@ class BigDecimal < Numeric
   # Also available as the operator **.
   #
   def power: (real | BigDecimal n, ?int prec) -> BigDecimal
+
+  # <!--
+  #   rdoc-file=ext/bigdecimal/bigdecimal.c
+  #   - precision -> integer
+  # -->
+  # Returns the number of decimal digits in `self`:
+  #
+  #     BigDecimal("0").precision         # => 0
+  #     BigDecimal("1").precision         # => 1
+  #     BigDecimal("1.1").precision       # => 2
+  #     BigDecimal("3.1415").precision    # => 5
+  #     BigDecimal("-1e20").precision     # => 21
+  #     BigDecimal("1e-20").precision     # => 20
+  #     BigDecimal("Infinity").precision  # => 0
+  #     BigDecimal("-Infinity").precision # => 0
+  #     BigDecimal("NaN").precision       # => 0
+  #
+  def precision: () -> Integer
+
+  # <!--
+  #   rdoc-file=ext/bigdecimal/bigdecimal.c
+  #   - precision_scale -> [integer, integer]
+  # -->
+  # Returns a 2-length array; the first item is the result of BigDecimal#precision
+  # and the second one is of BigDecimal#scale.
+  #
+  # See BigDecimal#precision. See BigDecimal#scale.
+  #
+  def precision_scale: () -> [ Integer, Integer ]
 
   # <!--
   #   rdoc-file=ext/bigdecimal/bigdecimal.c
@@ -852,6 +899,24 @@ class BigDecimal < Numeric
            | (int n) -> (Integer | BigDecimal)
            | (int n, round_mode_integer | round_mode_symbol) -> BigDecimal
            | (?int n, half: :up | :down | :even) -> BigDecimal
+
+  # <!--
+  #   rdoc-file=ext/bigdecimal/bigdecimal.c
+  #   - scale -> integer
+  # -->
+  # Returns the number of decimal digits following the decimal digits in `self`.
+  #
+  #     BigDecimal("0").scale         # => 0
+  #     BigDecimal("1").scale         # => 0
+  #     BigDecimal("1.1").scale       # => 1
+  #     BigDecimal("3.1415").scale    # => 4
+  #     BigDecimal("-1e20").scale     # => 0
+  #     BigDecimal("1e-20").scale     # => 20
+  #     BigDecimal("Infinity").scale  # => 0
+  #     BigDecimal("-Infinity").scale # => 0
+  #     BigDecimal("NaN").scale       # => 0
+  #
+  def scale: () -> Integer
 
   # <!--
   #   rdoc-file=ext/bigdecimal/bigdecimal.c
