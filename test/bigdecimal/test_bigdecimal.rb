@@ -1823,6 +1823,14 @@ class TestBigDecimal < Test::Unit::TestCase
     assert_equal(BigDecimal("0.01"), tiny.ceil(2))
   end
 
+  def test_round_near_exponent_max
+    huge = BigDecimal("0.9e#{EXPONENT_MAX}")
+    assert_equal(huge, huge.round(100))
+    assert_equal(huge, huge.floor(100))
+    assert_equal(huge, huge.ceil(100))
+    assert_equal(huge, huge.truncate(100))
+  end
+
   def test_to_s
     assert_equal('0.0', BigDecimal('0').to_s)
     assert_equal('-123 45678 90123.45678 90123 45678 9', BigDecimal('-1234567890123.45678901234567890').to_s('5F'))
