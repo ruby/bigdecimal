@@ -1038,6 +1038,8 @@ class TestBigDecimal < Test::Unit::TestCase
 
   def test_result_too_large_to_allocate
     omit if EXPONENT_MAX < 9e+18
+    omit "Second NoMemoryError is not rescuable [Bug #15779]" if RUBY_VERSION < "3.1"
+    omit "RUBY_DEBUG build aborts instead of raising NoMemoryError" if defined?(GC::INTERNAL_CONSTANTS) && GC::INTERNAL_CONSTANTS[:RB_BUG_INSTEAD_OF_RB_MEMERROR]
 
     huge = BigDecimal("1e9223372036854775790")
     tiny = BigDecimal("1e-9223372036854775808")
