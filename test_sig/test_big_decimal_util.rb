@@ -50,6 +50,7 @@ class BigDecimalUtilRationalTest < Test::Unit::TestCase
 
   def test_to_d_with_rational
     assert_send_type "(Integer) -> ::BigDecimal", Rational(22, 7), :to_d, 3
+    assert_send_type "() -> ::BigDecimal", Rational(22, 7), :to_d
   end
 end
 
@@ -61,6 +62,8 @@ class BigDecimalUtilComplexTest < Test::Unit::TestCase
 
   def test_to_d_with_complex
     assert_send_type "() -> ::BigDecimal", Complex(0.1234567, 0), :to_d
+    assert_send_type "(Integer) -> ::BigDecimal", Complex(0.1234567, 0), :to_d, 4
+    refute_send_type "(Integer, Integer) -> ::BigDecimal", Complex(0.1234567, 0), :to_d, 4, 5
   end
 end
 
