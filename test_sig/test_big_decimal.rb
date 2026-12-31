@@ -466,9 +466,37 @@ class BigDecimalTest < Test::Unit::TestCase
     end
   end
 
+  def test_n_significant_digits
+    assert_send_type "() -> ::Integer",
+                     BigDecimal("-1.230e10"), :n_significant_digits
+    assert_send_type "() -> ::Integer",
+                     BigDecimal("NaN"), :n_significant_digits
+  end
+
   def test_nan?
     assert_send_type "() -> bool",
                      BigDecimal("1.23"), :nan?
+  end
+
+  def test_precision
+    assert_send_type "() -> ::Integer",
+                     BigDecimal("12.30"), :precision
+    assert_send_type "() -> ::Integer",
+                     BigDecimal("Infinity"), :precision
+  end
+
+  def test_scale
+    assert_send_type "() -> ::Integer",
+                     BigDecimal("12.30"), :scale
+    assert_send_type "() -> ::Integer",
+                     BigDecimal("Infinity"), :scale
+  end
+
+  def test_precision_scale
+    assert_send_type "() -> [ ::Integer, ::Integer ]",
+                     BigDecimal("12.30"), :precision_scale
+    assert_send_type "() -> [ ::Integer, ::Integer ]",
+                     BigDecimal("NaN"), :precision_scale
   end
 
   def test_sign
