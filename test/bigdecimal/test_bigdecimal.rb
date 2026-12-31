@@ -1000,6 +1000,15 @@ class TestBigDecimal < Test::Unit::TestCase
     assert_equal((2**100).to_r, BigDecimal((2**100).to_s).to_r)
   end
 
+  def test_to_r_with_huge_exponent
+    omit if EXPONENT_MAX < 9e+18
+
+    # 10**(2**40) is too large for Integer: ArgumentError since Ruby 3.4, Float::INFINITY before that
+    e = 2**40 + 1
+    assert_raise(ArgumentError, FloatDomainError) { BigDecimal("1e#{e}").to_r }
+    assert_raise(ArgumentError, FloatDomainError) { BigDecimal("1e-#{e}").to_r }
+  end
+
   def test_coerce
     a, b = BigDecimal("1").coerce(1.0)
     assert_instance_of(BigDecimal, a)

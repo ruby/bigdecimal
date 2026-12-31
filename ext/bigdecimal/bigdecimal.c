@@ -1172,12 +1172,12 @@ BigDecimal_to_r(VALUE self)
     if (denomi_power < 0) {
 	return rb_Rational(numerator,
 			   rb_funcall(INT2FIX(10), rb_intern("**"), 1,
-				      INT2FIX(-denomi_power)));
+				      SSIZET2NUM(-denomi_power)));
     }
     else {
 	return rb_Rational1(rb_funcall(numerator, '*', 1,
 				       rb_funcall(INT2FIX(10), rb_intern("**"), 1,
-						  INT2FIX(denomi_power))));
+						  SSIZET2NUM(denomi_power))));
     }
 }
 
