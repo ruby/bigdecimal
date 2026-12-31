@@ -169,6 +169,19 @@ class TestBigDecimal < Test::Unit::TestCase
     assert_equal(BigDecimal(LIMITS["UINT64_MAX"].to_s), BigDecimal(LIMITS["UINT64_MAX"]))
   end
 
+  # 2**31 does not fit in a 32-bit long, but can be a Fixnum on LLP64 platforms.
+  def test_BigDecimal_with_integer_beyond_32bit_long
+    assert_equal(BigDecimal("2147483648"), BigDecimal(2**31))
+    assert_equal(BigDecimal("-2147483649"), BigDecimal(-2**31 - 1))
+
+    assert_equal(1, BigDecimal(1, 2**31))
+    assert_raise_with_message(ArgumentError, "negative precision") { BigDecimal(1, -2**31 - 1) }
+    assert_raise_with_message(ArgumentError, "precision too large.") { BigDecimal(0.1, 2**31) }
+
+    assert_raise_with_message(ArgumentError, "Unable to make a BigDecimal from non-zero imaginary number") { BigDecimal(Complex(1, 2**31)) }
+    assert_raise_with_message(ArgumentError, "Unable to make a BigDecimal from non-zero imaginary number") { BigDecimal(Complex(1, Rational(2**31, 3))) }
+  end
+
   def test_BigDecimal_with_rational
     assert_equal(BigDecimal("0.333333333333333333333"), BigDecimal(1.quo(3), 21))
     assert_equal(BigDecimal("-0.333333333333333333333"), BigDecimal(-1.quo(3), 21))
