@@ -2547,14 +2547,14 @@ is_zero(VALUE x)
 
     switch (TYPE(x)) {
       case T_FIXNUM:
-	return FIX2LONG(x) == 0;
+	return x == INT2FIX(0);
 
       case T_BIGNUM:
 	return Qfalse;
 
       case T_RATIONAL:
 	num = rb_rational_num(x);
-	return FIXNUM_P(num) && FIX2LONG(num) == 0;
+	return num == INT2FIX(0);
 
       default:
 	break;
@@ -2709,7 +2709,7 @@ rb_inum_convert_to_BigDecimal(VALUE val)
 {
     assert(RB_INTEGER_TYPE_P(val));
     if (FIXNUM_P(val)) {
-        return rb_int64_convert_to_BigDecimal(FIX2LONG(val));
+        return rb_int64_convert_to_BigDecimal(NUM2LL(val));
     }
     else {
         return rb_big_convert_to_BigDecimal(val);
@@ -3045,7 +3045,7 @@ f_BigDecimal(int argc, VALUE *argv, VALUE self)
     if (argc > 1) {
         digs_v = rb_to_int(digs_v);
         if (FIXNUM_P(digs_v)) {
-            long n = FIX2LONG(digs_v);
+            LONG_LONG n = NUM2LL(digs_v);
             if (n < 0)
                 goto negative_digs;
             digs = (size_t)n;
