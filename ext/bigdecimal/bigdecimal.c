@@ -5149,8 +5149,6 @@ sub_mult:
 	    --ind_r;
 	    --ind_b;
 	}
-
-	r->frac[ind_r] -= borrow2;
     }
     /* End of operation, now final arrangement */
 out_side:
