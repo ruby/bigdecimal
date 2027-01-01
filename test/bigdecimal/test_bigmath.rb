@@ -206,6 +206,13 @@ class TestBigMath < Test::Unit::TestCase
     end
   end
 
+  def test_sin_rational_near_pi
+    pi = PI(200).to_r
+    delta = Rational(1, 10**140)
+    assert_in_exact_precision(BigDecimal('1e-140'), sin(pi - delta, 50), 50)
+    assert_in_exact_precision(BigDecimal('-1e-140'), sin(pi + delta, 50), 50)
+  end
+
   def test_cos
     assert_in_delta(1.0, cos(BigDecimal("0.0"), N))
     assert_in_delta(Math.sqrt(2.0) / 2, cos(PI(N) / 4, N))
@@ -234,6 +241,13 @@ class TestBigMath < Test::Unit::TestCase
     end
   end
 
+  def test_cos_rational_near_half_pi
+    half_pi = PI(200).to_r / 2
+    delta = Rational(1, 10**140)
+    assert_in_exact_precision(BigDecimal('1e-140'), cos(half_pi - delta, 50), 50)
+    assert_in_exact_precision(BigDecimal('-1e-140'), cos(half_pi + delta, 50), 50)
+  end
+
   def test_tan
     assert_in_delta(0.0, tan(BigDecimal("0.0"), N))
     assert_in_delta(0.0, tan(PI(N), N))
@@ -247,6 +261,13 @@ class TestBigMath < Test::Unit::TestCase
     assert_converge_in_precision {|n| tan(1, n) }
     assert_converge_in_precision {|n| tan(BigMath::PI(50) / 2, n) }
     assert_converge_in_precision {|n| tan(BigMath::PI(50), n) }
+  end
+
+  def test_tan_rational_near_half_pi
+    half_pi = PI(200).to_r / 2
+    delta = Rational(1, 10**140)
+    assert_in_exact_precision(BigDecimal('1e140'), tan(half_pi - delta, 50), 50)
+    assert_in_exact_precision(BigDecimal('-1e140'), tan(half_pi + delta, 50), 50)
   end
 
   def test_asin
