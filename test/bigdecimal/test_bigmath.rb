@@ -395,6 +395,18 @@ class TestBigMath < Test::Unit::TestCase
     end
   end
 
+  def test_atanh_rational_near_endpoints
+    x = (10**60 - 1).quo(10**60 + 1)
+    # (1 + x) / (1 - x) = 10**60
+    expected = 30 * log(10, 50)
+    assert_in_exact_precision(expected, atanh(x, N), N)
+    assert_in_exact_precision(-expected, atanh(-x, N), N)
+    assert_raise(Math::DomainError) { atanh(1 / x, N) }
+    assert_raise(Math::DomainError) { atanh(-1 / x, N) }
+    assert_positive_infinite_calculation { atanh(1r, N) }
+    assert_negative_infinite_calculation { atanh(-1r, N) }
+  end
+
   def test_exp
     [-100, -2, 0.5, 10, 100].each do |x|
       assert_in_epsilon(Math.exp(x), exp(BigDecimal(x, 0), N))
